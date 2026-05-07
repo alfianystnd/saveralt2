@@ -67,13 +67,22 @@ public class NotificationInboxAdapter extends RecyclerView.Adapter<NotificationI
         }
 
         void bind(final NotificationInboxItem item, final OnItemClickListener listener) {
-            tvTitle.setText(TextUtils.isEmpty(item.title) ? "Notifikasi" : item.title);
+            if (item.hasCompactAttendanceFields()) {
+                String nrp = TextUtils.isEmpty(item.nrp) ? "-" : item.nrp;
+                tvTitle.setText("NRP: " + nrp);
+                tvSummary.setText("Jam In: "
+                        + (TextUtils.isEmpty(item.jamIn) ? "-" : item.jamIn)
+                        + "  |  Jam Out: "
+                        + (TextUtils.isEmpty(item.jamOut) ? "-" : item.jamOut));
+            } else {
+                tvTitle.setText(TextUtils.isEmpty(item.title) ? "Notifikasi" : item.title);
 
-            String summary = TextUtils.isEmpty(item.message) ? "-" : item.message;
-            if (summary.length() > 140) {
-                summary = summary.substring(0, 140) + "...";
+                String summary = TextUtils.isEmpty(item.message) ? "-" : item.message;
+                if (summary.length() > 140) {
+                    summary = summary.substring(0, 140) + "...";
+                }
+                tvSummary.setText(summary);
             }
-            tvSummary.setText(summary);
 
             final String kind = TextUtils.isEmpty(item.kind) ? "info" : item.kind;
             final String createdAt = TextUtils.isEmpty(item.createdAt) ? "-" : item.createdAt;

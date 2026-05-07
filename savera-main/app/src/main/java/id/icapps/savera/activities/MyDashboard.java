@@ -171,7 +171,7 @@ public class MyDashboard extends Fragment {
     private static final long DEVICE_LOOKUP_FAIL_RETRY_MS = 60_000L;
     private static final long SUMMARY_DUPLICATE_BLOCK_MS = 300_000L;
     private static final long P5M_RECENT_WINDOW_MS = 7L * 24L * 60L * 60L * 1000L;
-    private static final int NOTIFICATION_MONTHS = 2;
+    private static final int NOTIFICATION_DAYS = 30;
     private static final int NOTIFICATION_LIST_LIMIT = 20;
     private static final int NOTIFICATION_BADGE_LIMIT = 2;
     private static final int MAX_ACTIVITY_POINTS_UPLOAD = 720;
@@ -560,7 +560,7 @@ public class MyDashboard extends Fragment {
         new Thread(() -> {
             int unreadCount = 0;
             String url = ApiRouteManager.getPreferredApiBase(activity)
-                    + "/notifications?months=" + NOTIFICATION_MONTHS
+                    + "/notifications?days=" + NOTIFICATION_DAYS
                     + "&limit=" + NOTIFICATION_BADGE_LIMIT;
 
             Http http = new Http(activity, url);
@@ -571,7 +571,12 @@ public class MyDashboard extends Fragment {
             if (http.getStatusCode() == 200) {
                 try {
                     JSONObject response = new JSONObject(http.getResponse());
-                    unreadCount = Math.max(0, response.optInt("unread_count", 0));
+                    int parsedUnread = response.optInt("unread_count", -1);
+                    if (parsedUnread < 0) {
+                        JSONObject meta = response.optJSONObject("meta");
+                        parsedUnread = meta == null ? 0 : meta.optInt("unread_count", 0);
+                    }
+                    unreadCount = Math.max(0, parsedUnread);
                 } catch (JSONException ignored) {
                 }
             }
@@ -631,7 +636,7 @@ public class MyDashboard extends Fragment {
         }
 
         if (items == null || items.isEmpty()) {
-            toast(activity, "Tidak ada notifikasi 2 bulan terakhir", Toast.LENGTH_SHORT, GB.INFO);
+            toast(activity, "Tidak ada notifikasi terbaru", Toast.LENGTH_SHORT, GB.INFO);
             return;
         }
 

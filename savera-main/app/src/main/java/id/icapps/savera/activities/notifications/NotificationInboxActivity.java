@@ -34,8 +34,8 @@ import id.icapps.savera.util.GB;
 public class NotificationInboxActivity extends AppCompatActivity {
     public static final String ACTION_NOTIFICATION_STATE_CHANGED = "id.icapps.savera.notifications.STATE_CHANGED";
     public static final String EXTRA_UNREAD_COUNT = "extra_unread_count";
-    private static final int NOTIFICATION_MONTHS = 2;
-    private static final int NOTIFICATION_LIST_LIMIT = 50;
+    private static final int NOTIFICATION_DAYS = 30;
+    private static final int NOTIFICATION_LIST_LIMIT = 30;
 
     private ProgressBar progressBar;
     private TextView tvInboxMeta;
@@ -59,7 +59,7 @@ public class NotificationInboxActivity extends AppCompatActivity {
         setSupportActionBar(toolbar);
         if (getSupportActionBar() != null) {
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-            getSupportActionBar().setTitle("Notifikasi");
+            getSupportActionBar().setTitle("List Absen 30 Hari");
         }
         toolbar.setNavigationOnClickListener(v -> finish());
 
@@ -90,7 +90,7 @@ public class NotificationInboxActivity extends AppCompatActivity {
             applyCurrentFilter();
         });
 
-        loadCachedNotifications();
+        clearNotificationCacheLocal();
         loadNotifications();
     }
 
@@ -98,16 +98,8 @@ public class NotificationInboxActivity extends AppCompatActivity {
         setLoading(true);
 
         new Thread(() -> {
-            final String url = ApiRouteManager.getPreferredApiBase(this)
-                    + "/notifications?months=" + NOTIFICATION_MONTHS
-                    + "&limit=" + NOTIFICATION_LIST_LIMIT;
-
-            final Http http = new Http(this, url);
-            http.setMethod("get");
-            http.setToken(true);
-            http.send();
-
-            final int code = http.getStatusCode();
+            final Http http = loadNotificationFeed();
+            final int code = http == null ? 0 : http.getStatusCode();
             if (code >= 200 && code < 300) {
                 List<NotificationInboxItem> items = new ArrayList<>();
                 int parsedUnreadCount = 0;
@@ -125,20 +117,20 @@ public class NotificationInboxActivity extends AppCompatActivity {
                     setLoading(false);
                     unreadCount = finalUnreadCount;
                     tvInboxMeta.setText(finalUnreadCount > 0
-                            ? finalUnreadCount + " notifikasi baru"
-                            : "Semua notifikasi sudah dibaca");
+                            ? finalUnreadCount + " data belum dibaca"
+                            : "Menampilkan data absen 30 hari terakhir");
                     replaceItems(finalItems);
                     broadcastUnreadCount();
                 });
                 return;
             }
 
-            String message = "Gagal memuat notifikasi";
+            String message = "Gagal memuat data absen";
             if (code == 401) {
                 message = "Sesi login berakhir, silakan login ulang";
             } else if (code == 404) {
                 message = "Endpoint notifikasi belum tersedia";
-            } else {
+            } else if (http != null) {
                 try {
                     final JSONObject response = new JSONObject(http.getResponse());
                     message = response.optString("message", message);
@@ -152,7 +144,7 @@ public class NotificationInboxActivity extends AppCompatActivity {
                 if (adapter.getItemCount() == 0 && !loadCachedNotifications()) {
                     unreadCount = 0;
                     replaceItems(new ArrayList<>());
-                    tvInboxMeta.setText("Tidak dapat mengambil inbox");
+                    tvInboxMeta.setText("Tidak dapat mengambil data absen");
                     broadcastUnreadCount();
                 } else {
                     tvInboxMeta.setText("Menampilkan cache terakhir");
@@ -172,10 +164,14 @@ public class NotificationInboxActivity extends AppCompatActivity {
             item.status = 1;
             unreadCount = Math.max(0, unreadCount - 1);
             tvInboxMeta.setText(unreadCount > 0
-                    ? unreadCount + " notifikasi baru"
-                    : "Semua notifikasi sudah dibaca");
+                    ? unreadCount + " data belum dibaca"
+                    : "Menampilkan data absen 30 hari terakhir");
             applyCurrentFilter();
             broadcastUnreadCount();
+        }
+
+        if (item.hasCompactAttendanceFields()) {
+            return;
         }
 
         final Intent intent = new Intent(this, NotificationDetailActivity.class);
@@ -246,8 +242,8 @@ public class NotificationInboxActivity extends AppCompatActivity {
 
     private String buildCachedMeta(final int unread, final long cachedAt) {
         final String base = unread > 0
-                ? unread + " notifikasi baru"
-                : "Semua notifikasi sudah dibaca";
+                ? unread + " data belum dibaca"
+                : "Menampilkan data absen 30 hari terakhir";
         if (cachedAt <= 0L) {
             return base + " (cache)";
         }
@@ -261,6 +257,46 @@ public class NotificationInboxActivity extends AppCompatActivity {
         }
         final long ageHours = Math.max(1L, ageMinutes / 60L);
         return String.format(Locale.getDefault(), "%s (cache %d jam lalu)", base, ageHours);
+    }
+
+    private Http loadNotificationFeed() {
+        final String[] urls = buildNotificationUrls();
+        for (final String url : urls) {
+            final Http http = new Http(this, url);
+            http.setMethod("get");
+            http.setToken(true);
+            http.send();
+            final int code = http.getStatusCode();
+            if (code >= 200 && code < 300) {
+                return http;
+            }
+            if (code != 404) {
+                return http;
+            }
+        }
+        return null;
+    }
+
+    private String[] buildNotificationUrls() {
+        final String base = ApiRouteManager.getPreferredApiBase(this);
+        return new String[]{
+                base + "/notifications?days=" + NOTIFICATION_DAYS
+                        + "&limit=" + NOTIFICATION_LIST_LIMIT
+                        + "&scope=attendance&compact=1&fields=nrp,jam_in,jam_out",
+                base + "/notifications?days=" + NOTIFICATION_DAYS
+                        + "&limit=" + NOTIFICATION_LIST_LIMIT,
+                base + "/notifications?months=1"
+                        + "&limit=" + NOTIFICATION_LIST_LIMIT
+        };
+    }
+
+    private void clearNotificationCacheLocal() {
+        localStorage.setNotificationInboxCache("");
+        localStorage.setNotificationInboxCachedAt(0L);
+        unreadCount = 0;
+        allItems.clear();
+        adapter.setItems(new ArrayList<>());
+        broadcastUnreadCount();
     }
 
     private void replaceItems(final List<NotificationInboxItem> items) {
