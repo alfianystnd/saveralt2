@@ -1,0 +1,29 @@
+package id.icapps.savera.devices.huawei.honorband6;
+
+import id.icapps.savera.R;
+import id.icapps.savera.devices.huawei.HuaweiLECoordinator;
+import id.icapps.savera.model.DeviceType;
+import java.util.regex.Pattern;
+
+/* loaded from: classes4.dex */
+public class HonorBand6Coordinator extends HuaweiLECoordinator {
+    @Override // id.icapps.savera.devices.huawei.HuaweiLECoordinator, id.icapps.savera.devices.DeviceCoordinator
+    public String getManufacturer() {
+        return "Honor";
+    }
+
+    @Override // id.icapps.savera.devices.huawei.HuaweiCoordinatorSupplier
+    public DeviceType getDeviceType() {
+        return DeviceType.HONORBAND6;
+    }
+
+    @Override // id.icapps.savera.devices.AbstractDeviceCoordinator
+    protected Pattern getSupportedDeviceName() {
+        return Pattern.compile("honor band 6-.*", 2);
+    }
+
+    @Override // id.icapps.savera.devices.DeviceCoordinator
+    public int getDeviceNameResource() {
+        return R.string.devicetype_honor_band6;
+    }
+}

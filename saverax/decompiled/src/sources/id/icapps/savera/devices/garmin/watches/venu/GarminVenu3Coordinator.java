@@ -1,0 +1,18 @@
+package id.icapps.savera.devices.garmin.watches.venu;
+
+import id.icapps.savera.R;
+import id.icapps.savera.devices.garmin.GarminCoordinator;
+import java.util.regex.Pattern;
+
+/* loaded from: classes9.dex */
+public class GarminVenu3Coordinator extends GarminCoordinator {
+    @Override // id.icapps.savera.devices.AbstractDeviceCoordinator
+    protected Pattern getSupportedDeviceName() {
+        return Pattern.compile("^Venu 3$");
+    }
+
+    @Override // id.icapps.savera.devices.DeviceCoordinator
+    public int getDeviceNameResource() {
+        return R.string.devicetype_garmin_venu_3;
+    }
+}

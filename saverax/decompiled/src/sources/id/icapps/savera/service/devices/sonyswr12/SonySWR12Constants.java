@@ -1,0 +1,17 @@
+package id.icapps.savera.service.devices.sonyswr12;
+
+import java.util.UUID;
+
+/* loaded from: classes4.dex */
+public class SonySWR12Constants {
+    public static final int TYPE_ACTIVITY = 0;
+    public static final int TYPE_DEEP = 2;
+    public static final int TYPE_LIGHT = 1;
+    public static final int TYPE_NOT_WORN = 3;
+    public static final String BASE_UUID_AHS = "0000%s-37CB-11E3-8682-0002A5D5C51B";
+    public static final UUID UUID_SERVICE_AHS = UUID.fromString(String.format(BASE_UUID_AHS, "0200"));
+    public static final UUID UUID_CHARACTERISTIC_ALARM = UUID.fromString(String.format(BASE_UUID_AHS, "0204"));
+    public static final UUID UUID_CHARACTERISTIC_EVENT = UUID.fromString(String.format(BASE_UUID_AHS, "0205"));
+    public static final UUID UUID_CHARACTERISTIC_TIME = UUID.fromString(String.format(BASE_UUID_AHS, "020B"));
+    public static final UUID UUID_CHARACTERISTIC_CONTROL_POINT = UUID.fromString(String.format(BASE_UUID_AHS, "0208"));
+}

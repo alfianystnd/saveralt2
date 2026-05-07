@@ -1,0 +1,13 @@
+{
+  "type": "service_account",
+  "project_id": "clever-bit-431302-s8",
+  "private_key_id": "69aefab5bc1653cc7a199373f4960b8a23d6bb86",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQC7rKPJRIj9nD53\nNpyuZscEUTqHSnHiP6LkYRdnwO5uiccB0dq9mrmBuuTL+o4fSLlg+IkdxslXMfaR\n4tRGRMyLLHUS57hFgZMVBP7hwIRMYEzD9PxxlOkjXKTkDrZzm1kWuN7LVOXXXAEq\nioYqZGUHxbGKWLtxqF9OhjeIGP87OC7eRnpC0E/Z+j2XZMYFzitTxH34+xP2UW2x\nW1vGfRf38GvWnOFudhdX3T/WKF8ODSyZz+rRjOmkFnE1xIz5a73qYWOkOWC2xrvG\n5Nm1ofelWi6LIr95C6O4/1arDoAw9mShLNelsAQFBHZz4LtrTTsWPaIngplQIBTD\nPjCr3cDZAgMBAAECggEABuBl2p4UQZapWJzmU3hDRTk6DR2r2+pmVuU9LPljbdFx\nOp6B2/4AsMGJrfUETXPQtxOO5/RnXuE0c6v9XdsaKOSmytvgDfaYI7uxyyZ5XS26\nIllRAVMU0ng2jSoCLWznxW6zWyfv3rA/AAa2BnT0mWWjrQ9gmY2IeyFtL3jFrARs\nQvXcE6FKqsFl6JWCqF83DoAeMfSDbtKOk0VatqltZy6fWlS5lgM3Y7Ie+F7CXIYo\nFxGAQ0UaPdAN9CP3n1Zbs26E83idBSRkykUWNGHIT9YXRuZojEH3pXdk4wUlWibJ\nKMbmoCN/V9NHmxE9CvZqlF7qqMvoap86nxjghh7IwQKBgQDc/4bhKWIEUEWtUSBK\nsVgc83GsPqbvWp8YDisHTC13qzrUkTbNrDyjpQ+ltEwQIgMrBAKUcZD9Mcywto/d\nEadVLr5TzArZO9Ln2nUN8vZskaATSJE4SV4k4e4Ojn9WnOmDkSZms9swaDfUM0GE\nuC5241OKxY7jxvbhQCcHR94HtQKBgQDZZfwckK9voyRcCesnjIzcKLD8byFkW/JK\nyCdOOMSaaCPoebL8TCj0vQTA9MJKBf7+5V/1Wd5WvjtrndiahA5Is7l6zur1dENd\nO/qei2CzsxkCtKwGi/HgaSai98/MQ93nOKv1qqzwii7qWmbpx1y39jOuy7eYaTds\n1QS5NFADFQKBgQDC7Ms+HG8s2NSsS2sNFqFeX8d6ooRBiA/detmvBRzxeWFZjn/l\nJy8RNAy6Hm4cqLNcpJvV7NlyyhL+Jvh7iA+szZ7ocId9Fgwvnnsyg4OhPU0Q1Sfp\nmqTkKTb9NejRL3O0LTnOyoLhjnr3uwHmG0I4cMgGFbyz4ZFuGlSSUmxfJQKBgQCp\n+dRR3UpeBfeCwvqKlJj59hLTfGxmVIGvuKkKvtXxSCVzOdwY6c9H85YI7BYQ3HlQ\ngLUzV03BEsHQ1byqqz+j1mnaPHh2661T83ZzidRVDF4swGiUQc0fQffEie997T5N\n8AB7dzP6aoBeGcrHVGoJJ8WnEH7++p0sSa2ExQMeNQKBgD9gUQ8zKQY0dvevSJVJ\nH1URb12KOyeg2lbBCy9pQIYltl7PtPM/jfR3XPMds5N63n/q3HWGzgs7p0KTH4lw\neHxuMNNfNKg+S7IiF8iqBn5DGkUMWzrNK9BGJMtXvFfoop6YYXaUJyMp0+Hfyg9g\nr29x9noIH+VYFdNxCSb/DNRh\n-----END PRIVATE KEY-----\n",
+  "client_email": "savera-sheets@clever-bit-431302-s8.iam.gserviceaccount.com",
+  "client_id": "106660090923491576919",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/savera-sheets%40clever-bit-431302-s8.iam.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
+}

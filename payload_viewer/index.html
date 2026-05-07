@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Savera Payload Viewer</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--card2:#253047;--border:#334155;--text:#f1f5f9;--muted:#94a3b8;--accent:#38bdf8;--green:#34d399;--red:#f87171;--yellow:#fbbf24;--purple:#a78bfa;--orange:#fb923c;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;}
+.wrap{max-width:1400px;margin:0 auto;padding:20px 16px 60px;}
+h1{font-size:22px;font-weight:700;color:var(--accent);margin-bottom:4px;}
+.subtitle{font-size:13px;color:var(--muted);margin-bottom:20px;}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:20px;}
+.toolbar label{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap;}
+select,button{background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:7px 14px;font-size:13px;cursor:pointer;outline:none;}
+select:hover,button:hover{border-color:var(--accent);}
+button.primary{background:var(--accent);color:#0f172a;font-weight:700;border-color:var(--accent);}
+button.primary:hover{opacity:0.88;}
+.meta-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:20px;}
+.meta-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px;}
+.meta-card .label{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin-bottom:4px;}
+.meta-card .val{font-size:20px;font-weight:700;}
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media(max-width:900px){.charts-grid{grid-template-columns:1fr;}}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;}
+.chart-card h3{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px;}
+.chart-card .count{font-size:11px;color:var(--muted);float:right;margin-top:-20px;}
+canvas{display:block;width:100%!important;}
+.full-width{grid-column:1/-1;}
+.empty{color:var(--muted);font-size:13px;text-align:center;padding:30px 0;}
+.status{font-size:12px;color:var(--muted);margin-left:auto;}
+.status.ok{color:var(--green);}
+.status.err{color:var(--red);}
+#dropzone{border:2px dashed var(--border);border-radius:12px;padding:24px;text-align:center;color:var(--muted);font-size:13px;cursor:pointer;transition:border-color .2s;}
+#dropzone.over{border-color:var(--accent);color:var(--accent);}
+.sleep-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;}
+.sleep-legend span{font-size:11px;display:flex;align-items:center;gap:5px;}
+.sleep-legend span::before{content:'';display:inline-block;width:12px;height:12px;border-radius:3px;}
+.deep::before{background:#1e40af;}
+.light::before{background:#7dd3fc;}
+.rem::before{background:#a78bfa;}
+.awake::before{background:#fbbf24;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Savera Payload Viewer</h1>
+  <p class="subtitle">Visualisasi data wearable dari payload upload Android app</p>
+
+  <div class="toolbar">
+    <label>File Payload:</label>
+    <select id="selFile" style="min-width:280px;"><option value="">-- Memuat daftar file... --</option></select>
+    <button class="primary" onclick="loadSelected()">Tampilkan</button>
+    <span style="color:var(--muted);font-size:12px;">atau</span>
+    <button onclick="document.getElementById('fileInput').click()">Load File Lokal</button>
+    <input type="file" id="fileInput" accept=".json" style="display:none" onchange="loadLocalFile(this)"/>
+    <span id="status" class="status"></span>
+  </div>
+
+  <div id="dropzone">Drag &amp; drop file JSON payload ke sini</div>
+
+  <div id="metaRow" class="meta-row" style="margin-top:16px;"></div>
+  <div id="charts" class="charts-grid"></div>
+</div>
+
+<script>
+// ── chart registry ─────────────────────────────────────────────────────────────
+const chartInstances = {};
+function destroyChart(id){if(chartInstances[id]){chartInstances[id].destroy();delete chartInstances[id];}}
+
+// ── time helpers ───────────────────────────────────────────────────────────────
+function toMs(ts){const n=Number(ts||0);if(!n)return 0;return n>1e12?n:n*1000;}
+function fmtTime(ms){const d=new Date(ms);return d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});}
+function fmtDateTime(ms){const d=new Date(ms);return d.toLocaleDateString('id-ID',{day:'2-digit',month:'short'})+' '+fmtTime(ms);}
+
+// ── kind map ───────────────────────────────────────────────────────────────────
+const KIND={
+  LIGHT_SLEEP:{color:'rgba(125,211,252,0.55)',label:'Light Sleep'},
+  DEEP_SLEEP:{color:'rgba(30,64,175,0.70)',label:'Deep Sleep'},
+  REM_SLEEP:{color:'rgba(167,139,250,0.60)',label:'REM Sleep'},
+  AWAKE_SLEEP:{color:'rgba(251,191,36,0.55)',label:'Awake'},
+  NOT_WORN:{color:'rgba(239,68,68,0.30)',label:'Not Worn'},
+};
+const rawKindMap={2:'LIGHT_SLEEP',4:'DEEP_SLEEP',16777216:'REM_SLEEP',33554432:'AWAKE_SLEEP',8:'NOT_WORN'};
+
+// ── status helper ──────────────────────────────────────────────────────────────
+function setStatus(msg,type=''){const el=document.getElementById('status');el.textContent=msg;el.className='status '+(type||'');}
+
+// ── load file list ─────────────────────────────────────────────────────────────
+async function loadFileList(){
+  try{
+    const r=await fetch('/api/payloads');
+    const list=await r.json();
+    const sel=document.getElementById('selFile');
+    sel.innerHTML='<option value="">-- Pilih file --</option>';
+    for(const f of list){
+      const opt=document.createElement('option');
+      opt.value=f.name;
+      const kb=Math.round(f.size/1024);
+      const dt=new Date(f.mtime).toLocaleDateString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+      opt.textContent=`${f.name} (${kb} KB · ${dt})`;
+      sel.appendChild(opt);
+    }
+    if(list.length>0){sel.value=list[0].name;}
+  }catch(e){setStatus('Server tidak bisa dimuat','err');}
+}
+
+async function loadSelected(){
+  const fn=document.getElementById('selFile').value;
+  if(!fn){setStatus('Pilih file dulu','err');return;}
+  setStatus('Memuat...','');
+  try{
+    const r=await fetch('/api/payload?file='+encodeURIComponent(fn));
+    if(!r.ok){setStatus('Gagal load: '+r.status,'err');return;}
+    const data=await r.json();
+    renderAll(data,fn);
+    setStatus('✓ '+fn,'ok');
+  }catch(e){setStatus('Error: '+e.message,'err');}
+}
+
+function loadLocalFile(input){
+  const file=input.files[0]; if(!file)return;
+  setStatus('Memuat...','');
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      let parsed=null;
+      try{parsed=JSON.parse(e.target.result);}catch{
+        const raw=e.target.result;
+        const lb=raw.lastIndexOf('}');
+        if(lb>0)try{parsed=JSON.parse(raw.slice(0,lb+1));}catch{}
+      }
+      if(!parsed){setStatus('JSON tidak valid','err');return;}
+      renderAll(normalizePayload(parsed),file.name);
+      setStatus('✓ '+file.name,'ok');
+    }catch(ex){setStatus('Parse error: '+ex.message,'err');}
+  };
+  reader.readAsText(file);
+}
+
+// ── normalize (matches server logic) ─────────────────────────────────────────
+function safeParse(raw){
+  if(!raw)return[];
+  if(typeof raw==='object')return Array.isArray(raw)?raw:[raw];
+  try{const p=JSON.parse(raw);return Array.isArray(p)?p:(p?[p]:[]);}catch{return[];}
+}
+function normalizePayload(p){
+  return{
+    device_time:p.device_time||'',
+    mac_address:p.mac_address||'',
+    app_version:p.app_version||'',
+    steps:Number(p.steps||0),
+    heart_rate:Number(p.heart_rate||p.heartRate||0),
+    spo2:Number(p.spo2||0),
+    stress:Number(p.stress||0),
+    sleep:Number(p.sleep||0),
+    sleep_start:Number(p.sleep_start||0),
+    sleep_end:Number(p.sleep_end||0),
+    light_sleep:Number(p.light_sleep||0),
+    deep_sleep:Number(p.deep_sleep||0),
+    rem_sleep:Number(p.rem_sleep||0),
+    awake:Number(p.awake||0),
+    user_activity:safeParse(p.user_activity),
+    sleep_sessions:safeParse(p.sleep_sessions||p.sleepSessions),
+    heart_rate_max:safeParse(p.heart_rate_max||p.heartRateMax),
+    heart_rate_resting:safeParse(p.heart_rate_resting||p.heartRateResting),
+    heart_rate_manual:safeParse(p.heart_rate_manual||p.heartRateManual),
+    stress_series:safeParse(p.stress_series||p.stressSeries||p.stress_data),
+    spo2_series:safeParse(p.spo2_series||p.spo2Data||p.spo2_data),
+  };
+}
+
+// ── meta cards ─────────────────────────────────────────────────────────────────
+function renderMeta(d){
+  const row=document.getElementById('metaRow');
+  const cards=[
+    {label:'Tanggal',val:d.device_time||'-'},
+    {label:'Device',val:d.mac_address||'-'},
+    {label:'App',val:d.app_version||'-'},
+    {label:'Steps',val:d.steps.toLocaleString()},
+    {label:'HR Avg',val:d.heart_rate>0?d.heart_rate+' bpm':'-'},
+    {label:'SpO₂',val:d.spo2>0?d.spo2+'%':'-'},
+    {label:'Stress',val:d.stress>0?d.stress:'-'},
+    {label:'Tidur (mnt)',val:d.sleep>0?d.sleep+' mnt':'-'},
+    {label:'Light Sleep',val:d.light_sleep>0?d.light_sleep+' mnt':'-'},
+    {label:'Deep Sleep',val:d.deep_sleep>0?d.deep_sleep+' mnt':'-'},
+    {label:'REM Sleep',val:d.rem_sleep>0?d.rem_sleep+' mnt':'-'},
+    {label:'Activity rows',val:d.user_activity.length},
+  ];
+  row.innerHTML=cards.map(c=>`<div class="meta-card"><div class="label">${c.label}</div><div class="val">${c.val}</div></div>`).join('');
+}
+
+// ── chart helpers ─────────────────────────────────────────────────────────────
+const CHART_DEFAULTS={
+  responsive:true,
+  animation:false,
+  plugins:{legend:{display:false},tooltip:{mode:'index',intersect:false,
+    callbacks:{title:items=>{const ms=items[0].parsed.x;return fmtDateTime(ms>1e12?ms:ms*1000);}}}},
+  scales:{
+    x:{type:'linear',ticks:{callback:v=>{const ms=v>1e12?v:v*1000;return fmtTime(ms);},maxTicksLimit:10,color:'#64748b'},grid:{color:'#1e293b'}},
+    y:{ticks:{color:'#64748b'},grid:{color:'#1e293b'}},
+  },
+};
+
+function mkCtx(id){
+  const el=document.getElementById(id);
+  if(!el)return null;
+  destroyChart(id);
+  return el.getContext('2d');
+}
+
+function lineChart(id,datasets,yLabel='',yMin=null,yMax=null){
+  const ctx=mkCtx(id); if(!ctx)return;
+  const scales=JSON.parse(JSON.stringify(CHART_DEFAULTS.scales));
+  scales.x.ticks.callback=CHART_DEFAULTS.scales.x.ticks.callback;
+  if(yMin!==null)scales.y.min=yMin;
+  if(yMax!==null)scales.y.max=yMax;
+  if(yLabel)scales.y.title={display:true,text:yLabel,color:'#64748b'};
+  chartInstances[id]=new Chart(ctx,{type:'line',data:{datasets},options:{...CHART_DEFAULTS,scales}});
+}
+
+function barChart(id,datasets,yLabel=''){
+  const ctx=mkCtx(id); if(!ctx)return;
+  const scales=JSON.parse(JSON.stringify(CHART_DEFAULTS.scales));
+  scales.x.ticks.callback=CHART_DEFAULTS.scales.x.ticks.callback;
+  if(yLabel)scales.y.title={display:true,text:yLabel,color:'#64748b'};
+  chartInstances[id]=new Chart(ctx,{type:'bar',data:{datasets},options:{...CHART_DEFAULTS,scales,barPercentage:1.0,categoryPercentage:1.0}});
+}
+
+// ── activity HR from user_activity ────────────────────────────────────────────
+function buildActivityHR(activity){
+  return activity
+    .filter(r=>{const hr=Number(r.heart_rate??r.heartRate??0);return hr>20&&hr<250;})
+    .map(r=>({x:toMs(r.timestamp),y:Number(r.heart_rate??r.heartRate)}));
+}
+
+function buildActivityStress(activity){
+  return activity
+    .filter(r=>Number(r.stress||0)>0)
+    .map(r=>({x:toMs(r.timestamp),y:Number(r.stress)}));
+}
+
+function buildActivitySpo2(activity){
+  return activity
+    .filter(r=>Number(r.spo2||0)>0)
+    .map(r=>({x:toMs(r.timestamp),y:Number(r.spo2)}));
+}
+
+function buildSteps(activity){
+  return activity
+    .filter(r=>Number(r.steps||0)>0)
+    .map(r=>({x:toMs(r.timestamp),y:Number(r.steps)}));
+}
+
+function buildKindBands(activity){
+  // group consecutive same-kind into bands; UNKNOWN/null breaks the current band
+  const bands=[];
+  let cur=null;
+  for(const r of activity){
+    const kind=r.kind||(rawKindMap[r.rawKind])||null;
+    const ts=toMs(r.timestamp);
+    if(!kind||!KIND[kind]){
+      // unknown/activity record — close current band
+      if(cur){bands.push(cur);cur=null;}
+      continue;
+    }
+    if(cur&&cur.kind===kind&&(ts-cur.end)<600000){
+      // same kind, gap < 10 min → extend band
+      cur.end=ts+60000;
+    } else {
+      if(cur)bands.push(cur);
+      cur={kind,start:ts,end:ts+60000};
+    }
+  }
+  if(cur)bands.push(cur);
+  return bands;
+}
+
+// ── render sleep session table ────────────────────────────────────────────────
+function renderSleepTable(sessions){
+  if(!sessions||!sessions.length)return '<div class="empty">Tidak ada data sleep session</div>';
+  const rows=sessions.map(s=>{
+    const start=s.sleepStart||s.sleep_start||s.sleepStartTime||0;
+    const end=s.sleepEnd||s.sleep_end||s.sleepEndTime||0;
+    const total=(s.totalSleepDuration||s.durationMinutes||s.total_sleep_duration||0);
+    const light=(s.lightSleepDuration||s.light_sleep_duration||0);
+    const deep=(s.deepSleepDuration||s.deep_sleep_duration||0);
+    const rem=(s.remSleepDuration||s.rem_sleep_duration||0);
+    const awake=(s.awakeSleepDuration||s.awake_sleep_duration||0);
+    return `<tr>
+      <td>${start?fmtDateTime(toMs(start)):'-'}</td>
+      <td>${end?fmtDateTime(toMs(end)):'-'}</td>
+      <td>${total} mnt</td>
+      <td style="color:#7dd3fc">${light}</td>
+      <td style="color:#1e90ff">${deep}</td>
+      <td style="color:#a78bfa">${rem}</td>
+      <td style="color:#fbbf24">${awake}</td>
+    </tr>`;
+  }).join('');
+  return `<table style="width:100%;border-collapse:collapse;font-size:12px;">
+    <thead><tr style="color:var(--muted)">
+      <th style="text-align:left;padding:4px 6px">Start</th>
+      <th style="text-align:left;padding:4px 6px">End</th>
+      <th style="padding:4px 6px">Total</th>
+      <th style="color:#7dd3fc;padding:4px 6px">Light</th>
+      <th style="color:#1e90ff;padding:4px 6px">Deep</th>
+      <th style="color:#a78bfa;padding:4px 6px">REM</th>
+      <th style="color:#fbbf24;padding:4px 6px">Awake</th>
+    </tr></thead><tbody>${rows}</tbody>
+  </table>`;
+}
+
+// ── main render ────────────────────────────────────────────────────────────────
+function renderAll(data, fileName){
+  renderMeta(data);
+
+  const container=document.getElementById('charts');
+  container.innerHTML='';
+
+  const act=data.user_activity||[];
+  const actHR=buildActivityHR(act);
+  const actStress=buildActivityStress(act);
+  const actSpo2=buildActivitySpo2(act);
+  const steps=buildSteps(act);
+  const bands=buildKindBands(act);
+
+  // Dedicated series
+  const hrMaxPts=(data.heart_rate_max||[]).filter(r=>Number(r.hr||r.heart_rate||0)>20).map(r=>({x:toMs(r.timestamp),y:Number(r.hr||r.heart_rate)}));
+  const hrRestPts=(data.heart_rate_resting||[]).filter(r=>Number(r.hr||r.heart_rate||0)>20).map(r=>({x:toMs(r.timestamp),y:Number(r.hr||r.heart_rate)}));
+  const hrManPts=(data.heart_rate_manual||[]).filter(r=>Number(r.hr||r.heart_rate||0)>20).map(r=>({x:toMs(r.timestamp),y:Number(r.hr||r.heart_rate)}));
+  const stressPts=(data.stress_series||[]).filter(r=>Number(r.stress||r.value||0)>0).map(r=>({x:toMs(r.timestamp),y:Number(r.stress||r.value)}));
+  const spo2Pts=(data.spo2_series||[]).filter(r=>Number(r.spo2||r.value||0)>0).map(r=>({x:toMs(r.timestamp),y:Number(r.spo2||r.value)}));
+
+  // merge HR from activity + dedicated
+  const allHRPts=[...actHR,...hrMaxPts].sort((a,b)=>a.x-b.x);
+  const allStressPts=[...actStress,...stressPts].sort((a,b)=>a.x-b.x);
+  const allSpo2Pts=[...actSpo2,...spo2Pts].sort((a,b)=>a.x-b.x);
+
+  const cards=[];
+
+  // ── 1. Heart Rate ────────────────────────────────────────────────────────────
+  if(allHRPts.length||hrRestPts.length||hrManPts.length){
+    cards.push({id:'chartHR',title:'Heart Rate',full:false,count:allHRPts.length+' titik',render(){
+      const ds=[];
+      if(allHRPts.length)ds.push({label:'HR Activity/Max',data:allHRPts,borderColor:'#f87171',backgroundColor:'rgba(248,113,113,0.1)',borderWidth:1.5,pointRadius:0,tension:0.3,fill:true});
+      if(hrRestPts.length)ds.push({label:'HR Resting',data:hrRestPts,borderColor:'#fb923c',backgroundColor:'transparent',borderWidth:2,pointRadius:3,tension:0});
+      if(hrManPts.length)ds.push({label:'HR Manual',data:hrManPts,borderColor:'#fbbf24',backgroundColor:'transparent',borderWidth:2,pointRadius:4,tension:0});
+      lineChart('chartHR',ds,'bpm',30,200);
+    }});
+  }
+
+  // ── 2. SpO₂ ─────────────────────────────────────────────────────────────────
+  if(allSpo2Pts.length){
+    cards.push({id:'chartSpo2',title:'SpO₂',full:false,count:allSpo2Pts.length+' titik',render(){
+      lineChart('chartSpo2',[{label:'SpO₂',data:allSpo2Pts,borderColor:'#38bdf8',backgroundColor:'rgba(56,189,248,0.12)',borderWidth:1.5,pointRadius:0,tension:0.3,fill:true}],'%',85,100);
+    }});
+  }
+
+  // ── 3. Stress ────────────────────────────────────────────────────────────────
+  if(allStressPts.length){
+    cards.push({id:'chartStress',title:'Stress',full:false,count:allStressPts.length+' titik',render(){
+      lineChart('chartStress',[{label:'Stress',data:allStressPts,borderColor:'#a78bfa',backgroundColor:'rgba(167,139,250,0.12)',borderWidth:1.5,pointRadius:0,tension:0.3,fill:true}],'level',0,100);
+    }});
+  }
+
+  // ── 4. Steps ─────────────────────────────────────────────────────────────────
+  if(steps.length){
+    cards.push({id:'chartSteps',title:'Steps per menit',full:false,count:steps.length+' titik',render(){
+      barChart('chartSteps',[{label:'Steps',data:steps,backgroundColor:'rgba(52,211,153,0.5)',borderColor:'#34d399',borderWidth:1}],'langkah');
+    }});
+  }
+
+  // ── 4b. Combined Overview (HR + SPO2 + Stress + Sleep bands) ────────────────
+  if(allHRPts.length||allSpo2Pts.length||allStressPts.length){
+    const comboHR=allHRPts;
+    const comboSpo2=allSpo2Pts;
+    const comboStress=allStressPts;
+    const comboBands=bands;
+    cards.push({id:'chartCombined',title:'Overview Gabungan (HR + SpO₂ + Stress + Sleep)',full:true,
+      count:[comboHR.length+' HR',comboSpo2.length+' SpO₂',comboStress.length+' Stress'].join(' · '),
+      render(){
+        destroyChart('chartCombined');
+        const ctx=document.getElementById('chartCombined').getContext('2d');
+        const stageColors={
+          LIGHT_SLEEP:'rgba(125,211,252,0.45)',
+          DEEP_SLEEP:'rgba(30,64,175,0.65)',
+          REM_SLEEP:'rgba(167,139,250,0.55)',
+          AWAKE_SLEEP:'rgba(251,191,36,0.30)',
+          NOT_WORN:'rgba(239,68,68,0.20)',
+        };
+        const datasets=[];
+        // Sleep bands as bottom bars per stage (emit 4pts per segment to drop to 0 between gaps)
+        if(comboBands.length){
+          for(const [kind,color] of Object.entries(stageColors)){
+            const segs=comboBands.filter(b=>b.kind===kind);
+            if(!segs.length)continue;
+            const pts=segs.flatMap(b=>[
+              {x:b.start,y:0},
+              {x:b.start,y:1},
+              {x:b.end,y:1},
+              {x:b.end,y:0},
+            ]);
+            datasets.push({label:KIND[kind]?.label||kind,data:pts,backgroundColor:color,borderColor:'transparent',borderWidth:0,fill:true,stepped:true,pointRadius:0,yAxisID:'ySleep',order:20,type:'line'});
+          }
+        }
+        // HR (right axis)
+        if(comboHR.length)datasets.push({label:'Heart Rate',data:comboHR,borderColor:'#f87171',backgroundColor:'transparent',borderWidth:1.5,pointRadius:0,tension:0.3,yAxisID:'yRight',order:1,type:'line'});
+        // SPO2 (left axis)
+        if(comboSpo2.length)datasets.push({label:'SPO2',data:comboSpo2,borderColor:'#4ade80',backgroundColor:'transparent',borderWidth:1.8,pointRadius:0,tension:0.3,yAxisID:'yLeft',order:2,type:'line'});
+        // Stress (left axis)
+        if(comboStress.length)datasets.push({label:'Stress',data:comboStress,borderColor:'#fde047',backgroundColor:'transparent',borderWidth:1.5,pointRadius:0,tension:0.3,yAxisID:'yLeft',order:3,type:'line'});
+
+        chartInstances['chartCombined']=new Chart(ctx,{
+          type:'line',
+          data:{datasets},
+          options:{
+            responsive:true,
+            animation:false,
+            plugins:{
+              legend:{display:true,position:'bottom',labels:{color:'#94a3b8',boxWidth:12,font:{size:11}}},
+              tooltip:{mode:'index',intersect:false,callbacks:{title:items=>fmtDateTime(items[0].parsed.x)}},
+            },
+            scales:{
+              x:{type:'linear',ticks:{callback:v=>fmtTime(v>1e12?v:v*1000),maxTicksLimit:14,color:'#64748b'},grid:{color:'#1e293b'}},
+              yLeft:{position:'left',min:0,max:100,ticks:{color:'#64748b',stepSize:20},grid:{color:'#1e293b'},title:{display:true,text:'SpO₂ / Stress',color:'#64748b'}},
+              yRight:{position:'right',min:30,max:200,ticks:{color:'#64748b',stepSize:20},grid:{drawOnChartArea:false},title:{display:true,text:'HR (bpm)',color:'#64748b'}},
+              ySleep:{position:'right',min:0,max:8,display:false,grid:{drawOnChartArea:false}},
+            },
+          },
+        });
+    }});
+  }
+
+  // ── 5. Sleep stages (kind bands overlay) ────────────────────────────────────
+  if(bands.length){
+    cards.push({id:'chartSleep',title:'Sleep Stages (dari Activity kind)',full:true,count:bands.length+' segmen',render(){
+      // Build HR dataset filtered to sleep time range
+      const sleepStart=bands[0].start;
+      const sleepEnd=bands[bands.length-1].end;
+      const sleepHR=allHRPts.filter(p=>p.x>=sleepStart&&p.x<=sleepEnd);
+
+      const stageColors={LIGHT_SLEEP:'rgba(125,211,252,0.45)',DEEP_SLEEP:'rgba(30,64,175,0.65)',REM_SLEEP:'rgba(167,139,250,0.55)',AWAKE_SLEEP:'rgba(251,191,36,0.50)',NOT_WORN:'rgba(239,68,68,0.25)'};
+
+      // Create band dataset as step chart
+      const bandDataset={
+        label:'Sleep Stage',
+        data:bands.flatMap(b=>[{x:b.start,y:1},{x:b.end,y:1}]),
+        backgroundColor:bands.flatMap(b=>[stageColors[b.kind]||'transparent',stageColors[b.kind]||'transparent']),
+        borderWidth:0,
+        fill:true,
+        stepped:true,
+        yAxisID:'ySleep',
+        pointRadius:0,
+      };
+
+      const datasets=[];
+      if(sleepHR.length)datasets.push({label:'HR',data:sleepHR,borderColor:'#f87171',backgroundColor:'transparent',borderWidth:1.5,pointRadius:0,tension:0.3,yAxisID:'yHR'});
+      // Add one dataset per stage as background
+      for(const [kind,color] of Object.entries(stageColors)){
+        const pts=bands.filter(b=>b.kind===kind).flatMap(b=>[{x:b.start,y:200},{x:b.end,y:200}]);
+        if(pts.length)datasets.push({label:KIND[kind]?.label||kind,data:pts,backgroundColor:color,borderWidth:0,fill:'-1',stepped:true,pointRadius:0,yAxisID:'yHR',order:10});
+      }
+
+      destroyChart('chartSleep');
+      const ctx=document.getElementById('chartSleep').getContext('2d');
+      chartInstances['chartSleep']=new Chart(ctx,{
+        type:'line',
+        data:{datasets},
+        options:{
+          responsive:true,
+          animation:false,
+          plugins:{
+            legend:{display:true,position:'top',labels:{color:'#94a3b8',boxWidth:12,font:{size:11}}},
+            tooltip:{mode:'index',intersect:false,callbacks:{title:items=>fmtDateTime(items[0].parsed.x)}},
+          },
+          scales:{
+            x:{type:'linear',ticks:{callback:v=>fmtTime(v),maxTicksLimit:12,color:'#64748b'},grid:{color:'#1e293b'}},
+            yHR:{position:'left',min:30,max:200,ticks:{color:'#64748b'},grid:{color:'#1e293b'},title:{display:true,text:'bpm',color:'#64748b'}},
+          },
+        },
+      });
+    }});
+  }
+
+  // ── 6. HR Max/Resting/Manual dedicated ──────────────────────────────────────
+  if(hrMaxPts.length||hrRestPts.length||hrManPts.length){
+    cards.push({id:'chartHRDedicated',title:'HR Dedicated (Max / Resting / Manual)',full:true,count:(hrMaxPts.length+hrRestPts.length+hrManPts.length)+' titik',render(){
+      const ds=[];
+      if(hrMaxPts.length)ds.push({label:'Max',data:hrMaxPts,borderColor:'#ef4444',backgroundColor:'transparent',borderWidth:2,pointRadius:3,tension:0.1});
+      if(hrRestPts.length)ds.push({label:'Resting',data:hrRestPts,borderColor:'#fb923c',backgroundColor:'transparent',borderWidth:2,pointRadius:3,tension:0.1});
+      if(hrManPts.length)ds.push({label:'Manual',data:hrManPts,borderColor:'#fbbf24',backgroundColor:'transparent',borderWidth:2,pointRadius:4,tension:0});
+      lineChart('chartHRDedicated',ds,'bpm',30,200);
+    }});
+  }
+
+  // ── 7. Sleep sessions table ──────────────────────────────────────────────────
+  if(data.sleep_sessions&&data.sleep_sessions.length){
+    cards.push({id:'sleepTable',title:'Sleep Sessions',full:true,isTable:true,count:data.sleep_sessions.length+' sesi',render(){
+      document.getElementById('sleepTable').innerHTML=renderSleepTable(data.sleep_sessions);
+    }});
+  }
+
+  if(!cards.length){
+    container.innerHTML='<div class="empty" style="grid-column:1/-1;font-size:15px;padding:60px 0">Tidak ada data untuk divisualisasikan di file ini.</div>';
+    return;
+  }
+
+  // Build DOM
+  for(const c of cards){
+    const div=document.createElement('div');
+    div.className='chart-card'+(c.full?' full-width':'');
+    div.innerHTML=`<h3>${c.title}<span class="count">${c.count||''}</span></h3>`+
+      (c.isTable?`<div id="${c.id}"></div>`:`<canvas id="${c.id}" height="${c.full?220:180}"></canvas>`);
+    container.appendChild(div);
+  }
+
+  // Render all charts after DOM is ready
+  requestAnimationFrame(()=>{ for(const c of cards)c.render(); });
+}
+
+// ── drag & drop ───────────────────────────────────────────────────────────────
+const dz=document.getElementById('dropzone');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over');});
+dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+dz.addEventListener('drop',e=>{
+  e.preventDefault();dz.classList.remove('over');
+  const file=e.dataTransfer.files[0]; if(!file||!file.name.endsWith('.json'))return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      let p=null;
+      try{p=JSON.parse(ev.target.result);}catch{const lb=ev.target.result.lastIndexOf('}');if(lb>0)try{p=JSON.parse(ev.target.result.slice(0,lb+1));}catch{}}
+      if(!p){setStatus('JSON tidak valid','err');return;}
+      renderAll(normalizePayload(p),file.name);
+      setStatus('✓ '+file.name,'ok');
+    }catch(ex){setStatus('Error: '+ex.message,'err');}
+  };
+  reader.readAsText(file);
+});
+
+// ── init ──────────────────────────────────────────────────────────────────────
+loadFileList().then(()=>{
+  const sel=document.getElementById('selFile');
+  if(sel.value)loadSelected();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+package id.icapps.savera.service.devices.huami.amazfitband5;
+
+import android.content.Context;
+import android.net.Uri;
+import id.icapps.savera.R;
+import id.icapps.savera.devices.huami.HuamiFWHelper;
+import id.icapps.savera.devices.huami.amazfitband5.AmazfitBand5FWHelper;
+import id.icapps.savera.service.btle.TransactionBuilder;
+import id.icapps.savera.service.devices.huami.miband5.MiBand5Support;
+import java.io.IOException;
+
+/* loaded from: classes16.dex */
+public class AmazfitBand5Support extends MiBand5Support {
+    /* JADX INFO: Access modifiers changed from: protected */
+    @Override // id.icapps.savera.service.devices.huami.miband5.MiBand5Support, id.icapps.savera.service.devices.huami.miband3.MiBand3Support, id.icapps.savera.service.devices.huami.amazfitbip.AmazfitBipSupport, id.icapps.savera.service.devices.huami.HuamiSupport
+    public AmazfitBand5Support setDisplayItems(TransactionBuilder builder) {
+        setDisplayItemsNew(builder, false, true, R.array.pref_amazfitband5_display_items_default);
+        return this;
+    }
+
+    /* JADX INFO: Access modifiers changed from: protected */
+    @Override // id.icapps.savera.service.devices.huami.miband5.MiBand5Support, id.icapps.savera.service.devices.huami.amazfitbip.AmazfitBipSupport, id.icapps.savera.service.devices.huami.HuamiSupport
+    public AmazfitBand5Support setShortcuts(TransactionBuilder builder) {
+        setDisplayItemsNew(builder, true, true, R.array.pref_amazfitband5_shortcuts_default);
+        return this;
+    }
+
+    @Override // id.icapps.savera.service.devices.huami.miband5.MiBand5Support, id.icapps.savera.service.devices.huami.miband4.MiBand4Support, id.icapps.savera.service.devices.huami.miband3.MiBand3Support, id.icapps.savera.service.devices.huami.amazfitbip.AmazfitBipSupport, id.icapps.savera.service.devices.huami.HuamiSupport
+    public HuamiFWHelper createFWHelper(Uri uri, Context context) throws IOException {
+        return new AmazfitBand5FWHelper(uri, context);
+    }
+}

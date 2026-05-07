@@ -1,0 +1,18 @@
+package id.icapps.savera.model;
+
+/* loaded from: classes15.dex */
+public class CallSpec {
+    public static final int CALL_ACCEPT = 1;
+    public static final int CALL_END = 6;
+    public static final int CALL_INCOMING = 2;
+    public static final int CALL_OUTGOING = 3;
+    public static final int CALL_REJECT = 4;
+    public static final int CALL_START = 5;
+    public static final int CALL_UNDEFINED = 0;
+    public int command;
+    public int dndSuppressed;
+    public String name;
+    public String number;
+    public String sourceAppId;
+    public String sourceName;
+}

@@ -1,0 +1,81 @@
+package id.icapps.savera.activities;
+
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.widget.ImageButton;
+import androidx.core.graphics.Insets;
+import androidx.core.view.OnApplyWindowInsetsListener;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.fragment.app.Fragment;
+import id.icapps.savera.R;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/* loaded from: classes5.dex */
+public class MyAbout extends Fragment {
+    private static final Logger LOG = LoggerFactory.getLogger((Class<?>) MyAbout.class);
+    private WebView webView;
+
+    @Override // androidx.fragment.app.Fragment
+    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
+        View view = inflater.inflate(R.layout.my_about, container, false);
+        final View headerCard = view.findViewById(R.id.headerCard);
+        final int baseTopMargin = ((ViewGroup.MarginLayoutParams) headerCard.getLayoutParams()).topMargin;
+        ViewCompat.setOnApplyWindowInsetsListener(view, new OnApplyWindowInsetsListener() { // from class: id.icapps.savera.activities.MyAbout$$ExternalSyntheticLambda0
+            @Override // androidx.core.view.OnApplyWindowInsetsListener
+            public final WindowInsetsCompat onApplyWindowInsets(View view2, WindowInsetsCompat windowInsetsCompat) {
+                return MyAbout.lambda$onCreateView$0(headerCard, baseTopMargin, view2, windowInsetsCompat);
+            }
+        });
+        ViewCompat.requestApplyInsets(view);
+        ImageButton btnBack = (ImageButton) view.findViewById(R.id.btnBack);
+        btnBack.setOnClickListener(new View.OnClickListener() { // from class: id.icapps.savera.activities.MyAbout.1
+            static final /* synthetic */ boolean $assertionsDisabled = false;
+
+            @Override // android.view.View.OnClickListener
+            public void onClick(View view2) {
+                if (MyAbout.this.getActivity() == null) {
+                    throw new AssertionError();
+                }
+                ((HomeActivity) MyAbout.this.getActivity()).changeViewPagerPostition(4);
+            }
+        });
+        this.webView = (WebView) view.findViewById(R.id.webView);
+        WebSettings settings = this.webView.getSettings();
+        settings.setJavaScriptEnabled(false);
+        settings.setDomStorageEnabled(false);
+        settings.setBuiltInZoomControls(false);
+        settings.setDisplayZoomControls(false);
+        this.webView.setBackgroundColor(0);
+        this.webView.loadDataWithBaseURL(null, "<html><head><meta name='viewport' content='width=device-width, initial-scale=1.0'/><style>body{margin:0;background:#eef3f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#0f172a;}.page{padding:16px 14px 110px 14px;}.card{background:#ffffff;border-radius:16px;padding:16px;box-shadow:0 4px 18px rgba(15,23,42,.08);margin-bottom:12px;}.badge{display:inline-block;background:#dbeafe;color:#1d4ed8;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;margin-bottom:10px;}h2{font-size:18px;line-height:1.35;margin:0 0 10px 0;color:#0b3a75;}h3{font-size:15px;line-height:1.4;margin:0 0 8px 0;color:#102a43;}p{font-size:14px;line-height:1.7;margin:0 0 10px 0;color:#1e293b;}ul{margin:0 0 10px 18px;padding:0;}li{font-size:14px;line-height:1.7;margin-bottom:6px;}</style></head><body><div class='page'><div class='card'><span class='badge'>Official Corporate Product</span><h2>Tentang Savera</h2><p>Savera adalah aplikasi operasional resmi yang dirancang untuk mendukung pemantauan kesiapan kerja berbasis data kesehatan operasional. Produk ini dibuat dan dikembangkan oleh Department System Integration, PT INDEXIM COALINDO.</p><p>Savera telah mendapatkan persetujuan manajemen PT INDEXIM COALINDO mencakup mesin aplikasi (engine), penamaan produk, rancangan antarmuka (UI/UX), arsitektur sistem, serta seluruh komponen digital di dalam aplikasi.</p></div><div class='card'><h3>Ruang Lingkup Penggunaan</h3><ul><li>Digunakan untuk kebutuhan operasional internal dan tata kelola keselamatan kerja.</li><li>Dipakai sesuai prosedur perusahaan, kontrol akses, dan kebijakan teknologi informasi yang berlaku.</li><li>Setiap aktivitas pemakaian dapat dicatat untuk kepentingan audit, keamanan, dan kepatuhan.</li></ul></div><div class='card'><h3>Pernyataan Hak dan Kepemilikan</h3><p>Seluruh hak atas Savera, termasuk engine, source logic, desain UI/UX, struktur data, nama, identitas visual, dokumentasi, dan komponen pendukung lainnya adalah milik PT INDEXIM COALINDO.</p><p>Dilarang keras mengubah, memodifikasi, menyalin, melakukan reverse engineering, menerbitkan ulang, mendistribusikan ulang, atau memanfaatkan komponen Savera untuk kepentingan lain tanpa persetujuan tertulis dari PT INDEXIM COALINDO.</p><p>Pelanggaran terhadap ketentuan ini dapat dikenakan tindakan disipliner internal serta langkah hukum perdata dan/atau pidana sesuai ketentuan peraturan perundang-undangan yang berlaku.</p></div></div></body></html>", "text/html", "utf-8", null);
+        return view;
+    }
+
+    /* JADX INFO: Access modifiers changed from: package-private */
+    public static /* synthetic */ WindowInsetsCompat lambda$onCreateView$0(View headerCard, int baseTopMargin, View v, WindowInsetsCompat insets) {
+        Insets topInset = insets.getInsets(WindowInsetsCompat.Type.statusBars() | WindowInsetsCompat.Type.displayCutout());
+        ViewGroup.MarginLayoutParams layoutParams = (ViewGroup.MarginLayoutParams) headerCard.getLayoutParams();
+        layoutParams.topMargin = topInset.top + baseTopMargin;
+        headerCard.setLayoutParams(layoutParams);
+        return insets;
+    }
+
+    @Override // androidx.fragment.app.Fragment
+    public void onResume() {
+        super.onResume();
+    }
+
+    @Override // androidx.fragment.app.Fragment
+    public void onDestroy() {
+        if (this.webView != null) {
+            this.webView.destroy();
+            this.webView = null;
+        }
+        super.onDestroy();
+    }
+}

@@ -1,0 +1,77 @@
+package id.icapps.savera.devices.huami.amazfitbip;
+
+import android.content.Context;
+import android.net.Uri;
+import id.icapps.savera.C1661R;
+import id.icapps.savera.activities.devicesettings.DeviceSpecificSettings;
+import id.icapps.savera.activities.devicesettings.DeviceSpecificSettingsScreen;
+import id.icapps.savera.devices.InstallHandler;
+import id.icapps.savera.impl.GBDevice;
+import id.icapps.savera.service.DeviceSupport;
+import id.icapps.savera.service.devices.huami.amazfitbip.AmazfitBipLiteSupport;
+import java.util.List;
+import java.util.regex.Pattern;
+
+/* loaded from: classes6.dex */
+public class AmazfitBipLiteCoordinator extends AmazfitBipCoordinator {
+    @Override // id.icapps.savera.devices.huami.amazfitbip.AmazfitBipCoordinator, id.icapps.savera.devices.AbstractDeviceCoordinator
+    protected Pattern getSupportedDeviceName() {
+        return Pattern.compile("Amazfit Bip Lite", 2);
+    }
+
+    @Override // id.icapps.savera.devices.huami.amazfitbip.AmazfitBipCoordinator, id.icapps.savera.devices.AbstractDeviceCoordinator, id.icapps.savera.devices.DeviceCoordinator
+    public InstallHandler findInstallHandler(Uri uri, Context context) {
+        AmazfitBipLiteFWInstallHandler handler = new AmazfitBipLiteFWInstallHandler(uri, context);
+        if (handler.isValid()) {
+            return handler;
+        }
+        return null;
+    }
+
+    @Override // id.icapps.savera.devices.AbstractDeviceCoordinator, id.icapps.savera.devices.DeviceCoordinator
+    public int getBondingStyle() {
+        return 3;
+    }
+
+    @Override // id.icapps.savera.devices.huami.amazfitbip.AmazfitBipCoordinator, id.icapps.savera.devices.AbstractDeviceCoordinator, id.icapps.savera.devices.DeviceCoordinator
+    public DeviceSpecificSettings getDeviceSpecificSettings(GBDevice device) {
+        DeviceSpecificSettings deviceSpecificSettings = new DeviceSpecificSettings();
+        List<Integer> generic = deviceSpecificSettings.addRootScreen(DeviceSpecificSettingsScreen.GENERIC);
+        generic.add(Integer.valueOf(C1661R.xml.devicesettings_wearlocation));
+        generic.add(Integer.valueOf(C1661R.xml.devicesettings_buttonactions_with_longpress));
+        generic.add(Integer.valueOf(C1661R.xml.devicesettings_device_actions));
+        List<Integer> dateTime = deviceSpecificSettings.addRootScreen(DeviceSpecificSettingsScreen.DATE_TIME);
+        dateTime.add(Integer.valueOf(C1661R.xml.devicesettings_timeformat));
+        List<Integer> display = deviceSpecificSettings.addRootScreen(DeviceSpecificSettingsScreen.DISPLAY);
+        display.add(Integer.valueOf(C1661R.xml.devicesettings_amazfitbip));
+        display.add(Integer.valueOf(C1661R.xml.devicesettings_liftwrist_display));
+        List<Integer> health = deviceSpecificSettings.addRootScreen(DeviceSpecificSettingsScreen.HEALTH);
+        health.add(Integer.valueOf(C1661R.xml.devicesettings_heartrate_sleep));
+        health.add(Integer.valueOf(C1661R.xml.devicesettings_inactivity_dnd));
+        health.add(Integer.valueOf(C1661R.xml.devicesettings_goal_notification));
+        List<Integer> notifications = deviceSpecificSettings.addRootScreen(DeviceSpecificSettingsScreen.NOTIFICATIONS);
+        notifications.add(Integer.valueOf(C1661R.xml.devicesettings_custom_emoji_font));
+        notifications.add(Integer.valueOf(C1661R.xml.devicesettings_vibrationpatterns));
+        notifications.add(Integer.valueOf(C1661R.xml.devicesettings_transliteration));
+        List<Integer> calendar = deviceSpecificSettings.addRootScreen(DeviceSpecificSettingsScreen.CALENDAR);
+        calendar.add(Integer.valueOf(C1661R.xml.devicesettings_sync_calendar));
+        List<Integer> connection = deviceSpecificSettings.addRootScreen(DeviceSpecificSettingsScreen.CONNECTION);
+        connection.add(Integer.valueOf(C1661R.xml.devicesettings_disconnectnotification));
+        connection.add(Integer.valueOf(C1661R.xml.devicesettings_bt_connected_advertisement));
+        connection.add(Integer.valueOf(C1661R.xml.devicesettings_overwrite_settings_on_connection));
+        List<Integer> developer = deviceSpecificSettings.addRootScreen(DeviceSpecificSettingsScreen.DEVELOPER);
+        developer.add(Integer.valueOf(C1661R.xml.devicesettings_relax_firmware_checks));
+        developer.add(Integer.valueOf(C1661R.xml.devicesettings_huami2021_fetch_operation_time_unit));
+        return deviceSpecificSettings;
+    }
+
+    @Override // id.icapps.savera.devices.huami.amazfitbip.AmazfitBipCoordinator, id.icapps.savera.devices.DeviceCoordinator
+    public int getDeviceNameResource() {
+        return C1661R.string.devicetype_amazfit_bip_lite;
+    }
+
+    @Override // id.icapps.savera.devices.huami.amazfitbip.AmazfitBipCoordinator, id.icapps.savera.devices.DeviceCoordinator
+    public Class<? extends DeviceSupport> getDeviceSupportClass() {
+        return AmazfitBipLiteSupport.class;
+    }
+}

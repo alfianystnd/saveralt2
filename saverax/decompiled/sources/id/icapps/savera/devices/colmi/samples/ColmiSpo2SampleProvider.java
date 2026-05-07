@@ -1,0 +1,36 @@
+package id.icapps.savera.devices.colmi.samples;
+
+import de.greenrobot.dao.AbstractDao;
+import de.greenrobot.dao.Property;
+import id.icapps.savera.devices.AbstractTimeSampleProvider;
+import id.icapps.savera.entities.ColmiSpo2Sample;
+import id.icapps.savera.entities.ColmiSpo2SampleDao;
+import id.icapps.savera.entities.DaoSession;
+import id.icapps.savera.impl.GBDevice;
+
+/* loaded from: classes12.dex */
+public class ColmiSpo2SampleProvider extends AbstractTimeSampleProvider<ColmiSpo2Sample> {
+    public ColmiSpo2SampleProvider(GBDevice device, DaoSession session) {
+        super(device, session);
+    }
+
+    @Override // id.icapps.savera.devices.AbstractTimeSampleProvider
+    public AbstractDao<ColmiSpo2Sample, ?> getSampleDao() {
+        return getSession().getColmiSpo2SampleDao();
+    }
+
+    @Override // id.icapps.savera.devices.AbstractTimeSampleProvider
+    protected Property getTimestampSampleProperty() {
+        return ColmiSpo2SampleDao.Properties.Timestamp;
+    }
+
+    @Override // id.icapps.savera.devices.AbstractTimeSampleProvider
+    protected Property getDeviceIdentifierSampleProperty() {
+        return ColmiSpo2SampleDao.Properties.DeviceId;
+    }
+
+    @Override // id.icapps.savera.devices.TimeSampleProvider
+    public ColmiSpo2Sample createSample() {
+        return new ColmiSpo2Sample();
+    }
+}

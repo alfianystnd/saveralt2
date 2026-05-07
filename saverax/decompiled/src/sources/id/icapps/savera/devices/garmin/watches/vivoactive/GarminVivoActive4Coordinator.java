@@ -1,0 +1,18 @@
+package id.icapps.savera.devices.garmin.watches.vivoactive;
+
+import id.icapps.savera.R;
+import id.icapps.savera.devices.garmin.GarminCoordinator;
+import java.util.regex.Pattern;
+
+/* loaded from: classes13.dex */
+public class GarminVivoActive4Coordinator extends GarminCoordinator {
+    @Override // id.icapps.savera.devices.AbstractDeviceCoordinator
+    protected Pattern getSupportedDeviceName() {
+        return Pattern.compile("^vívoactive 4$");
+    }
+
+    @Override // id.icapps.savera.devices.DeviceCoordinator
+    public int getDeviceNameResource() {
+        return R.string.devicetype_garmin_vivoactive_4;
+    }
+}

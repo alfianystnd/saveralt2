@@ -1,0 +1,9 @@
+{
+  "devDependencies": {
+    "better-sqlite3": "^12.9.0"
+  },
+  "dependencies": {
+    "chokidar": "^5.0.0",
+    "googleapis": "^171.4.0"
+  }
+}
